@@ -364,6 +364,8 @@ Route::middleware('auth')->group(function () {
             Route::get('results/broadsheets',                    [BroadsheetController::class, 'school'])->middleware('permission:results.view')->name('broadsheets.school');
             Route::get('results/{sheet}',                      [ResultController::class, 'show'])->middleware('permission:results.view')->name('results.show');
             Route::post('results/{sheet}/scores',              [ResultController::class, 'saveScores'])->middleware('permission:marks.entry')->name('results.scores');
+            Route::get('results/{sheet}/import-template',       [ResultController::class, 'importTemplate'])->middleware('permission:marks.entry')->name('results.import-template');
+            Route::post('results/{sheet}/import',                [ResultController::class, 'importScores'])->middleware('permission:marks.entry')->name('results.import');
             Route::post('results/{sheet}/ratings',             [ResultController::class, 'saveRatings'])->middleware('permission:marks.entry')->name('results.ratings');
             // Each step checks its own permission (see ResultSheet::ACTIONS)
             Route::post('results/{sheet}/status',              [ResultController::class, 'transition'])->middleware('permission:results.view')->name('results.status');

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
 import { BroadsheetMenu } from '@/components/results/BroadsheetMenu';
@@ -8,7 +8,7 @@ import { EmptyState, PageHeader, Panel } from '@/components/app/kit';
 import { ResultStatusPill } from '@/components/results/ResultStatus';
 import { ordinal } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { ArrowLeft, Check, ClipboardCheck, FileText } from 'lucide-react';
+import { ArrowLeft, Check, ClipboardCheck, FileText, Upload } from 'lucide-react';
 import type { AssessmentComponent, BehaviourTrait, PageProps, ResultAction, ResultStatus } from '@/Types';
 
 interface StudentRow { id: number; name: string; admission_no: string | null }
@@ -26,6 +26,7 @@ interface Props {
     actions: ResultAction[];
     canPrint: boolean;
     canEnter: boolean;
+    canImport: boolean;
     canRate: boolean;
     viewOnlyWhy: string | null;
     tab: 'scores' | 'behaviour' | 'results';
@@ -160,7 +161,7 @@ export default function ResultSheet(props: Props) {
     );
 }
 
-function ScoresTab({ sheet, canEnter, viewOnlyWhy, subjects, subjectId, components, students, scores, subjectResults }: Props) {
+function ScoresTab({ sheet, canEnter, canImport, viewOnlyWhy, subjects, subjectId, components, students, scores, subjectResults }: Props) {
     const { errors } = usePage<PageProps>().props;
     const [values, setValues] = useState<Record<string, string>>(() => {
         const v: Record<string, string> = {};
@@ -204,10 +205,16 @@ function ScoresTab({ sheet, canEnter, viewOnlyWhy, subjects, subjectId, componen
     }
 
     if (subjects.length === 0) {
-        return <Panel><EmptyState icon={ClipboardCheck} title="No subjects in this class" text="Add subjects to the class first." /></Panel>;
+        return (
+            <div className="space-y-4">
+                <Panel><EmptyState icon={ClipboardCheck} title="No subjects in this class" text="Upload a results spreadsheet to add subjects and scores." /></Panel>
+                <BulkUploadPanel sheet={sheet} canImport={canImport} errors={errors} />
+            </div>
+        );
     }
 
     return (
+        <div className="space-y-4">
         <Panel flush
             title={
                 <div className="w-64 max-w-full">
@@ -315,6 +322,59 @@ function ScoresTab({ sheet, canEnter, viewOnlyWhy, subjects, subjectId, componen
             <p className="px-5 py-3 text-xs text-slate-500 dark:text-slate-400">
                 Leave a box empty if the student has no score for that part yet. Grades and positions update when you save.
             </p>
+        </Panel>
+        <BulkUploadPanel sheet={sheet} canImport={canImport} errors={errors} />
+        </div>
+    );
+}
+
+function BulkUploadPanel({ sheet, canImport, errors }: Pick<Props, 'sheet' | 'canImport'> & { errors: PageProps['errors'] }) {
+    const [file, setFile] = useState<File | null>(null);
+    const [uploading, setUploading] = useState(false);
+    const input = useRef<HTMLInputElement>(null);
+    const error = Object.entries(errors).find(([key]) => key === 'file' || key.startsWith('import.'))?.[1];
+
+    if (!canImport) return null;
+
+    function upload() {
+        if (!file) return;
+        setUploading(true);
+        router.post(`/school/results/${sheet.id}/import`, { file }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setFile(null);
+                if (input.current) input.current.value = '';
+            },
+            onFinish: () => setUploading(false),
+        });
+    }
+
+    return (
+        <Panel>
+            <div className="space-y-3">
+                <div>
+                    <h2 className="font-semibold text-slate-900 dark:text-white">Upload many scores</h2>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                        Fill in the Excel template, or upload an Excel (.xlsx) or CSV file. Use one row for each student, subject and score part. Existing subjects are added to this class automatically. Class-wide staff can also add new subjects; teachers can upload only subjects assigned to them.
+                    </p>
+                </div>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <a href={`/school/results/${sheet.id}/import-template`} className="text-sm font-medium text-indigo-700 underline underline-offset-2 dark:text-indigo-300">
+                        Download the class template
+                    </a>
+                    <input
+                        ref={input}
+                        type="file"
+                        accept=".xlsx,.csv,text/csv"
+                        onChange={event => setFile(event.target.files?.[0] ?? null)}
+                        className="block w-full max-w-sm text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium dark:text-slate-300 dark:file:bg-white/10"
+                    />
+                    <Button onClick={upload} disabled={!file || uploading} className="bg-indigo-600 text-white hover:bg-indigo-700">
+                        <Upload className="mr-2 size-4" />{uploading ? 'Uploading…' : 'Upload scores'}
+                    </Button>
+                </div>
+                {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+            </div>
         </Panel>
     );
 }
