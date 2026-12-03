@@ -15,6 +15,7 @@ use App\Models\SubjectScore;
 use App\Models\Term;
 use App\Models\TermResult;
 use App\Models\TermResultSummary;
+use App\Services\TermResultImportService;
 use App\Services\TermResultService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -78,6 +79,7 @@ class ResultController extends Controller
     {
         $sheet->load(['term.academicYear:id,name', 'schoolClass:id,name']);
         $user = $request->user();
+        $enterableSubjectIds = ScoreAccess::subjectIds($user, $sheet->class_id);
 
         $subjects = Subject::with('classLines')->offeredIn($sheet->class_id)->orderBy('name')->get();
         $subject = $subjects->firstWhere('id', (int) $request->subject_id) ?? $subjects->first();
@@ -105,6 +107,7 @@ class ResultController extends Controller
             'actions' => $sheet->availableActions($user),
             'canPrint' => $user->can('reportcard.generate'),
             'canEnter' => $sheet->isEditable() && $user->can('marks.entry') && ScoreAccess::canEnter($user, $sheet->class_id, $subject?->id),
+            'canImport' => $sheet->isEditable() && $user->can('marks.entry') && ($enterableSubjectIds === null || $enterableSubjectIds !== []),
             'canRate' => $sheet->isEditable() && $user->can('marks.entry') && ScoreAccess::canRate($user, $sheet->class_id),
             'viewOnlyWhy' => $this->viewOnlyWhy($user, $sheet, $subject?->id),
             'tab' => in_array($request->tab, ['scores', 'behaviour', 'results'], true) ? $request->tab : 'scores',
@@ -188,6 +191,34 @@ class ResultController extends Controller
         });
 
         return back()->with('success', "{$subject->name} scores saved and results updated.");
+    }
+
+    /** Import many student/subject score parts from an Excel or CSV spreadsheet. */
+    public function importScores(Request $request, ResultSheet $sheet, TermResultImportService $importer): RedirectResponse
+    {
+        $this->ensureEditable($sheet);
+        $data = $request->validate([
+            'file' => 'required|file|mimes:xlsx,csv,txt|max:5120',
+        ], ['file.mimes' => 'Choose an Excel workbook (.xlsx) or a CSV file (.csv).']);
+
+        $result = $importer->import($data['file'], $sheet, $request->user());
+        $message = "Imported {$result['scores']} score(s) and updated the results.";
+        if ($result['subjects_created'] > 0) {
+            $message .= " Added {$result['subjects_created']} new subject(s) to this class.";
+        }
+
+        return back()->with('success', $message);
+    }
+
+    /** Download a spreadsheet pre-filled with this class's active students and offered subjects. */
+    public function importTemplate(ResultSheet $sheet, TermResultImportService $importer): \Symfony\Component\HttpFoundation\Response
+    {
+        abort_unless($sheet->isEditable(), 403, 'A template is only available while results are in draft.');
+
+        return response($importer->template($sheet), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="term-results-upload-template.xlsx"',
+        ]);
     }
 
     /** Save behaviour and skills ratings (1 to 5). An empty rating removes it. */
