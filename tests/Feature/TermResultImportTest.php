@@ -13,6 +13,7 @@ use App\Models\Subject;
 use App\Models\SubjectScore;
 use App\Models\TermResult;
 use App\Models\User;
+use App\Support\SimpleXlsx;
 use App\Support\SimpleXlsxReader;
 use Illuminate\Http\UploadedFile;
 use Tests\Feature\Security\SecurityTestCase;
@@ -111,6 +112,30 @@ class TermResultImportTest extends SecurityTestCase
 
         $this->post("/school/results/{$sheet->id}/import", ['file' => UploadedFile::fake()->createWithContent('scores.csv', $csv)])
             ->assertSessionHasNoErrors()->assertSessionHas('success');
+
+        $subject = Subject::where('school_id', $this->school->id)->where('name', 'Digital Skills')->sole();
+        $this->assertSame(14.0, SubjectScore::where('result_sheet_id', $sheet->id)->where('subject_id', $subject->id)->sole()->score);
+    }
+
+    public function test_valid_xlsx_is_accepted_when_mobile_upload_uses_a_generic_mime_type(): void
+    {
+        $this->student();
+        $sheet = $this->sheet();
+        $bytes = (new SimpleXlsx())->sheet('Scores', [
+            ['admission_no', 'subject', 'component', 'score'],
+            ['ADM-001', 'Digital Skills', 'CA1', 14],
+        ])->bytes();
+        $path = tempnam(sys_get_temp_dir(), 'score-upload');
+        file_put_contents($path, $bytes);
+        $upload = new UploadedFile($path, 'scores.xlsx', 'application/octet-stream', null, true);
+
+        try {
+            $this->post("/school/results/{$sheet->id}/import", ['file' => $upload])
+                ->assertSessionHasNoErrors()
+                ->assertSessionHas('success');
+        } finally {
+            @unlink($path);
+        }
 
         $subject = Subject::where('school_id', $this->school->id)->where('name', 'Digital Skills')->sole();
         $this->assertSame(14.0, SubjectScore::where('result_sheet_id', $sheet->id)->where('subject_id', $subject->id)->sole()->score);
