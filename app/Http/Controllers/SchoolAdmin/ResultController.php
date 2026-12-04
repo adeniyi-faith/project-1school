@@ -198,8 +198,8 @@ class ResultController extends Controller
     {
         $this->ensureEditable($sheet);
         $data = $request->validate([
-            'file' => 'required|file|mimes:xlsx,csv,txt|max:5120',
-        ], ['file.mimes' => 'Choose an Excel workbook (.xlsx) or a CSV file (.csv).']);
+            'file' => 'required|file|extensions:xlsx,csv,txt|max:5120',
+        ], ['file.extensions' => 'Choose an Excel workbook (.xlsx) or a CSV file (.csv).']);
 
         $result = $importer->import($data['file'], $sheet, $request->user());
         $message = "Imported {$result['scores']} score(s) and updated the results.";
