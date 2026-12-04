@@ -29,7 +29,7 @@ interface Props {
 
 type SignerForm = Omit<ReportCardSignerRow, 'has_signature'> & { signature: File | null; remove_signature: boolean; has_signature: boolean };
 type DesignForm = {
-    name: string; is_default: boolean; template: ReportCardDesignRow['template'];
+    name: string; is_default: boolean; comment_name_field: ReportCardDesignRow['comment_name_field']; template: ReportCardDesignRow['template'];
     primary_color: string; accent_color: string; font_size: ReportCardDesignRow['font_size']; paper: ReportCardDesignRow['paper'];
     term_title: string; session_title: string; footer_note: string;
     options: Record<string, boolean>;
@@ -51,7 +51,7 @@ const GROUP_TITLES = { header: 'Top of the card', results: 'Results', extras: 'O
 
 function toForm(d: ReportCardDesignRow): DesignForm {
     return {
-        name: d.name, is_default: d.is_default, template: d.template, primary_color: d.primary_color, accent_color: d.accent_color,
+        name: d.name, is_default: d.is_default, comment_name_field: d.comment_name_field ?? 'first_name', template: d.template, primary_color: d.primary_color, accent_color: d.accent_color,
         font_size: d.font_size, paper: d.paper, term_title: d.term_title, session_title: d.session_title, footer_note: d.footer_note ?? '',
         options: { ...d.options }, stamp: null, remove_stamp: false,
         signers: d.signers.map(s => ({ ...s, name: s.name ?? '', signature: null, remove_signature: false })),
@@ -144,7 +144,7 @@ function DesignEditor({ design, classes, designs, templates, writers, optionLabe
     function preview(type: 'term' | 'session') {
         const body = new FormData();
         appendDeep(body, 'type', type);
-        (['template', 'primary_color', 'accent_color', 'font_size', 'paper', 'term_title', 'session_title', 'footer_note', 'options', 'remove_stamp'] as const).forEach(k => appendDeep(body, k, data[k] ?? ''));
+        (['comment_name_field', 'template', 'primary_color', 'accent_color', 'font_size', 'paper', 'term_title', 'session_title', 'footer_note', 'options', 'remove_stamp'] as const).forEach(k => appendDeep(body, k, data[k] ?? ''));
         if (data.stamp) body.append('stamp', data.stamp);
         if (trialLogo) body.append('school_logo', trialLogo);
         data.signers.forEach((s, i) => {
@@ -201,6 +201,15 @@ function DesignEditor({ design, classes, designs, templates, writers, optionLabe
                             <Label htmlFor="d-name">Name</Label>
                             <Input id="d-name" value={data.name} disabled={disabled} onChange={e => setData('name', e.target.value)} />
                             {err('name') && <p className="text-xs text-red-500">{err('name')}</p>}
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label>Comment name</Label>
+                            <Select value={data.comment_name_field} disabled={disabled} onValueChange={v => setData('comment_name_field', (v ?? 'first_name') as DesignForm['comment_name_field'])}>
+                                <SelectTrigger><SelectValue /></SelectTrigger><SelectContent>
+                                    <SelectItem value="first_name">First name</SelectItem><SelectItem value="middle_name">Middle name</SelectItem><SelectItem value="full_name">Full name</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <p className="text-xs text-slate-500">Used for {`{name}`} in comment-bank and AI comments; falls back to first name if blank.</p>
                         </div>
                         <label className="flex items-center gap-2 self-end pb-2 text-sm">
                             <Checkbox checked={data.is_default} disabled={disabled || design.is_default} onCheckedChange={v => setData('is_default', !!v)} />

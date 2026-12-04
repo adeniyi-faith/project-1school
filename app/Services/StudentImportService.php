@@ -25,6 +25,7 @@ class StudentImportService
     /** key => [heading in the template, example, aliases people may use instead] */
     public const COLUMNS = [
         'first_name'      => ['First name *', 'Adaeze', ['firstname', 'first', 'given name', 'forename']],
+        'middle_name'     => ['Middle name', '', ['middlename', 'middle']],
         'last_name'       => ['Last name', 'Okafor', ['lastname', 'surname', 'family name']],
         'gender'          => ['Gender *', 'Female', ['sex']],
         'date_of_birth'   => ['Date of birth', '2015-03-21', ['dob', 'birth date', 'birthday', 'date of birth (yyyy-mm-dd)']],
@@ -240,6 +241,7 @@ class StudentImportService
                     'section_id' => $d['section_id'],
                     'guardian_id' => $guardian->id,
                     'first_name' => $d['first_name'],
+                    'middle_name' => $d['middle_name'] ?: null,
                     'last_name' => $d['last_name'] ?: null,
                     'gender' => $d['gender'],
                     'date_of_birth' => $d['date_of_birth'] ?: null,
@@ -316,7 +318,7 @@ class StudentImportService
             $errors[] = 'Parent phone number looks too short.';
         }
 
-        foreach (['first_name' => 100, 'last_name' => 100, 'parent_name' => 150, 'admission_no' => 50, 'roll_no' => 50, 'address' => 500, 'previous_school' => 200, 'religion' => 50, 'blood_group' => 5, 'parent_relation' => 50] as $k => $max) {
+        foreach (['first_name' => 100, 'middle_name' => 100, 'last_name' => 100, 'parent_name' => 150, 'admission_no' => 50, 'roll_no' => 50, 'address' => 500, 'previous_school' => 200, 'religion' => 50, 'blood_group' => 5, 'parent_relation' => 50] as $k => $max) {
             $d[$k] = mb_substr($d[$k], 0, $max);
         }
 

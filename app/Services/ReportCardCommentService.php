@@ -41,7 +41,8 @@ class ReportCardCommentService
             ->pluck('comment', 'student_id');
 
         $written = 0;
-        DB::transaction(function () use ($summaries, $existing, $bank, $sameText, $overwrite, $sheet, $signer, $by, &$written) {
+        $design = ReportCardDesign::forClass($sheet->school_id, $sheet->class_id);
+        DB::transaction(function () use ($summaries, $existing, $bank, $sameText, $overwrite, $sheet, $signer, $by, $design, &$written) {
             // Count students per bank comment so classmates in the same range get different wording
             $used = [];
             foreach ($summaries as $summary) {
@@ -62,7 +63,7 @@ class ReportCardCommentService
                     $text = $matches[$used[$key] % $matches->count()]->comment;
                 }
 
-                $text = trim(ReportCardCommentBank::render($text, $summary->student, $average, $summary->position, $summary->class_size));
+                $text = trim(ReportCardCommentBank::render($text, $summary->student, $average, $summary->position, $summary->class_size, $design->commentName($summary->student)));
                 if ($text === '') {
                     continue;
                 }

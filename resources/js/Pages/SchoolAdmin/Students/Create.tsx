@@ -21,6 +21,7 @@ interface Props extends PageProps {
 const schema = z.object({
     // Personal
     first_name:      z.string().min(1, 'First name is required'),
+    middle_name:     z.string().optional(),
     last_name:       z.string().optional(),
     gender:          z.enum(['male', 'female', 'other']),
     date_of_birth:   z.string().optional(),
@@ -56,7 +57,7 @@ const STEPS = ['Personal Info', 'Class & Roll', 'Guardian Info'];
 
 // The boxes on each step, so Next can check them and an error on an earlier step can take the person back to it
 const STEP_FIELDS: string[][] = [
-    ['first_name', 'last_name', 'gender', 'date_of_birth', 'email', 'category', 'status'],
+    ['first_name', 'middle_name', 'last_name', 'gender', 'date_of_birth', 'email', 'category', 'status'],
     ['class_id', 'section_id', 'admission_date', 'roll_no'],
     ['guardian'],
 ];
@@ -149,6 +150,7 @@ export default function CreateStudent() {
                             <CardHeader className="pb-3"><CardTitle className="text-sm">Personal Information</CardTitle></CardHeader>
                             <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <Field name="first_name" label="First Name" placeholder="John" required />
+                                <Field name="middle_name" label="Middle Name" placeholder="Optional" />
                                 <Field name="last_name"  label="Last Name"  placeholder="Doe" />
                                 <div className="space-y-1.5">
                                     <Label className="text-sm font-medium">Gender <span className="text-red-500">*</span></Label>

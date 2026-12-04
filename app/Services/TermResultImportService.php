@@ -21,7 +21,7 @@ use Throwable;
 /** Imports term scores in a simple row format: student, subject, score part, mark. */
 class TermResultImportService
 {
-    public const HEADINGS = ['student_id', 'admission_no', 'subject', 'component', 'score'];
+    public const HEADINGS = ['admission_no', 'subject', 'component', 'score'];
 
     public function import(UploadedFile $file, ResultSheet $sheet, User $user): array
     {
@@ -36,7 +36,7 @@ class TermResultImportService
         $header = array_map(fn ($value) => $this->normaliseHeader((string) $value), array_shift($rows));
         $columns = $this->columns($header);
         if ($columns === null) {
-            throw ValidationException::withMessages(['file' => 'Use the template columns: student_id, admission_no, subject, component, score.']);
+            throw ValidationException::withMessages(['file' => 'Use the template columns: admission_no, subject, component, score.']);
         }
 
         $classStudents = Student::with('section:id,department')
@@ -77,7 +77,7 @@ class TermResultImportService
                 continue;
             }
             if (($studentId === '' && $admissionNo === '') || $subjectLabel === '' || $componentLabel === '') {
-                $problems[] = "Row {$line}: a student ID or admission number, subject, component and score are required.";
+                $problems[] = "Row {$line}: an admission number, subject, component and score are required.";
                 continue;
             }
 
@@ -211,7 +211,7 @@ class TermResultImportService
         foreach ($students as $student) {
             foreach ($subjects as $subject) {
                 foreach (AssessmentScheme::forSubject($subject, $sheet->class_id)?->components ?? [] as $component) {
-                    $rows[] = [$student->id, $student->admission_no, $subject->name, $component->short_name, ''];
+                    $rows[] = [$student->admission_no, $subject->name, $component->short_name, ''];
                     if (count($rows) >= 5001) {
                         break 3;
                     }

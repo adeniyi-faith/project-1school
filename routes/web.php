@@ -253,6 +253,7 @@ Route::middleware('auth')->group(function () {
             Route::get('students/logins/{token}/excel',         [StudentLoginController::class, 'excel'])->middleware('permission:students.logins')->whereUuid('token')->name('students.logins.excel');
             Route::get('students/renumber',  [StudentRenumberController::class, 'index'])->middleware('permission:students.edit')->name('students.renumber');
             Route::post('students/renumber', [StudentRenumberController::class, 'apply'])->middleware('permission:students.edit')->name('students.renumber.apply');
+            Route::get('students/export', [StudentController::class, 'export'])->middleware('permission:students.view')->name('students.export');
             Route::resource('students', StudentController::class)->only(['create', 'store'])->middleware('permission:students.create');
             Route::resource('students', StudentController::class)->only(['index', 'show'])->middleware('permission:students.view');
             Route::resource('students', StudentController::class)->only(['edit', 'update'])->middleware('permission:students.edit');
@@ -339,6 +340,7 @@ Route::middleware('auth')->group(function () {
             Route::post('new-term/tick',                       [NewTermController::class, 'toggle'])->middleware('permission:exams.view')->name('new-term.tick');
             Route::get('academics/terms',                      [AcademicSetupController::class, 'terms'])->middleware('permission:exams.view')->name('academics.terms');
             Route::post('academics/years',                     [AcademicSetupController::class, 'storeYear'])->middleware('permission:exams.edit')->name('academics.years.store');
+            Route::put('academics/years/{year}',                [AcademicSetupController::class, 'updateYear'])->middleware('permission:exams.edit')->name('academics.years.update');
             Route::put('academics/terms/{term}',               [AcademicSetupController::class, 'updateTerm'])->middleware('permission:exams.edit')->name('academics.terms.update');
             Route::post('academics/terms/{term}/current',      [AcademicSetupController::class, 'makeTermCurrent'])->middleware('permission:exams.edit')->name('academics.terms.current');
             Route::get('academics/assessment',                 [AcademicSetupController::class, 'assessment'])->middleware('permission:exams.view')->name('academics.assessment');

@@ -68,6 +68,23 @@ class AcademicSetupController extends Controller
         return back()->with('success', 'School year added with its terms.');
     }
 
+    public function updateYear(Request $request, AcademicYear $year): RedirectResponse
+    {
+        $sid = $this->getSchoolId();
+        abort_unless((int) $year->school_id === $sid, 404);
+
+        $data = $request->validate([
+            'name' => [
+                'required', 'string', 'max:20',
+                Rule::unique('academic_years')->where('school_id', $sid)->whereNull('deleted_at')->ignore($year->id),
+            ],
+        ]);
+
+        $year->update(['name' => trim($data['name'])]);
+
+        return back()->with('success', 'School year name updated.');
+    }
+
     public function updateTerm(Request $request, Term $term): RedirectResponse
     {
         $data = $request->validate([

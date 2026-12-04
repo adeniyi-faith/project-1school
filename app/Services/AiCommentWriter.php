@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BehaviourRating;
 use App\Models\ReportCardSigner;
+use App\Models\ReportCardDesign;
 use App\Models\ResultSheet;
 use App\Models\TermResult;
 use App\Models\TermResultSummary;
@@ -12,7 +13,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Report card comments drafted by the AI from each student's results. Names never leave the school:
- * the AI sees only "Student 3, a girl", her scores and ratings, and writes {name} where the first name goes.
+ * the AI sees only "Student 3, a girl", her scores and ratings, and writes {name} where the configured comment name goes.
  * The drafts go into the comment boxes for the teacher to read, change and save.
  */
 class AiCommentWriter
@@ -23,10 +24,11 @@ class AiCommentWriter
     public function __construct(private AiService $ai) {}
 
     /** @return array<int, string> student id => draft comment */
-    public function draft(ResultSheet $sheet, ReportCardSigner $signer, array $studentIds, User $by): array
+    public function draft(ResultSheet $sheet, ReportCardSigner $signer, array $studentIds, User $by, ?ReportCardDesign $design = null): array
     {
+        $design ??= ReportCardDesign::forClass($sheet->school_id, $sheet->class_id);
         $summaries = TermResultSummary::where('result_sheet_id', $sheet->id)->whereIn('student_id', $studentIds)
-            ->with('student:id,first_name,gender')->get()->filter(fn ($s) => $s->student)->values();
+            ->with('student:id,first_name,middle_name,last_name,gender')->get()->filter(fn ($s) => $s->student)->values();
         $results = TermResult::where('result_sheet_id', $sheet->id)->whereIn('student_id', $summaries->pluck('student_id'))
             ->with('subject:id,name')->get()->groupBy('student_id');
         $ratings = BehaviourRating::where('result_sheet_id', $sheet->id)->whereIn('student_id', $summaries->pluck('student_id'))
@@ -43,7 +45,7 @@ class AiCommentWriter
                 $summary = $batch->get(((int) ($row['n'] ?? 0)) - 1);
                 $text = trim((string) ($row['comment'] ?? ''));
                 if ($summary && $text !== '') {
-                    $drafts[$summary->student_id] = mb_substr(str_replace('{name}', $summary->student->first_name, $text), 0, 600);
+                    $drafts[$summary->student_id] = mb_substr(str_replace('{name}', $design->commentName($summary->student), $text), 0, 600);
                 }
             }
         }
@@ -75,7 +77,7 @@ class AiCommentWriter
                 ? 'Write as the head of the school: short, firm and encouraging, about the overall result and conduct.'
                 : 'Write as the class teacher who knows the student: warm, specific and honest.',
             'For each student write one or two sentences, at most 220 characters.',
-            'Write {name} where the student\'s first name goes, at most once. Use he/him for a boy and she/her for a girl.',
+            'Write {name} where the configured student name goes, at most once. Use he/him for a boy and she/her for a girl.',
             'Mention a real strength from the results, and when the average is below 50 or a subject is weak, one thing to work on.',
             'Use only the facts given. Never invent scores, subjects or events. Do not mention positions below the top three.',
             'Use plain British English. Vary the wording so students in one class do not get the same sentence.',

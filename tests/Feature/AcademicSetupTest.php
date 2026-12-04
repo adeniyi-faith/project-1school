@@ -78,6 +78,37 @@ class AcademicSetupTest extends SecurityTestCase
         $this->assertSame([$second->id], Term::where('is_current', true)->pluck('id')->all());
     }
 
+    public function test_an_admin_can_correct_a_school_year_name_without_changing_its_terms(): void
+    {
+        $school = $this->makeSchool('Correct Year School');
+        $this->actingAs($this->makeUser($school, 'school-admin'));
+        $year = AcademicYear::create(['school_id' => $school->id, 'name' => '2026/227', 'start_date' => '2026-09-07', 'end_date' => '2027-07-23']);
+        $termIds = $year->terms()->pluck('id')->all();
+
+        $this->put("/school/academics/years/{$year->id}", ['name' => '2026/2027'])->assertSessionHasNoErrors();
+
+        $this->assertSame('2026/2027', $year->fresh()->name);
+        $this->assertSame($termIds, $year->terms()->pluck('id')->all());
+        $this->get('/school/academics/terms', ['X-Inertia' => 'true'])
+            ->assertOk()->assertJsonPath('props.years.0.name', '2026/2027');
+    }
+
+    public function test_school_year_rename_is_unique_and_cannot_cross_school_boundaries(): void
+    {
+        $mine = $this->makeSchool('My Year School');
+        $theirs = $this->makeSchool('Other Year School');
+        $this->actingAs($this->makeUser($mine, 'school-admin'));
+        $existing = AcademicYear::create(['school_id' => $mine->id, 'name' => '2026/2027', 'start_date' => '2026-09-07', 'end_date' => '2027-07-23']);
+        $toRename = AcademicYear::create(['school_id' => $mine->id, 'name' => '2026/227', 'start_date' => '2026-09-07', 'end_date' => '2027-07-23']);
+
+        $this->put("/school/academics/years/{$toRename->id}", ['name' => $existing->name])->assertSessionHasErrors('name');
+
+        $theirYear = AcademicYear::withoutGlobalScopes()->create([
+            'school_id' => $theirs->id, 'name' => '2026/2027', 'start_date' => '2026-09-07', 'end_date' => '2027-07-23',
+        ]);
+        $this->put("/school/academics/years/{$theirYear->id}", ['name' => 'Changed'])->assertNotFound();
+    }
+
     public function test_score_parts_must_add_up_to_100(): void
     {
         $school = $this->makeSchool('Parts School');

@@ -144,6 +144,45 @@ class BroadsheetTest extends SecurityTestCase
         $this->get("{$base}/session?format=xlsx")->assertOk();
     }
 
+    public function test_wide_term_broadsheet_uses_a_page_wide_enough_for_every_column(): void
+    {
+        for ($i = 1; $i <= 12; $i++) {
+            $subject = Subject::create(['school_id' => $this->school->id, 'class_id' => $this->class->id, 'name' => 'Subject with a deliberately long label '.$i, 'code' => 'W'.$i]);
+            $this->enter($this->sheets[0], $subject, [[$this->ada, 18, 17, 50], [$this->bayo, 5, 5, 20]]);
+        }
+
+        $broadsheet = app(BroadsheetService::class)->term($this->sheets[0]->fresh());
+        $columns = 7 + count($broadsheet['grades']) + array_sum(array_map(fn ($subject) => count($subject['parts']) + 2, $broadsheet['subjects']));
+        $response = $this->get("/school/results/{$this->sheets[0]->id}/broadsheet")->assertOk();
+        $this->assertGreaterThan(32, $columns, 'Fixture must exercise a broadsheet wider than the former A3 threshold.');
+        $this->assertPdfPageWidthAtLeast($response->getContent(), max(841.89, 36 + ($columns * 26)));
+    }
+
+    public function test_wide_full_year_broadsheet_uses_a_page_wide_enough_for_every_column(): void
+    {
+        for ($i = 1; $i <= 12; $i++) {
+            $subject = Subject::create(['school_id' => $this->school->id, 'class_id' => $this->class->id, 'name' => 'Long full-year subject label '.$i, 'code' => 'Y'.$i]);
+            foreach ($this->sheets as $sheet) {
+                $this->enter($sheet, $subject, [[$this->ada, 18, 17, 50], [$this->bayo, 5, 5, 20]]);
+            }
+        }
+
+        $broadsheet = app(BroadsheetService::class)->session($this->year, $this->class->id);
+        $terms = count($broadsheet['term_names']);
+        $columns = 6 + $terms + count($broadsheet['subjects']) * ($terms + 2);
+        $response = $this->get("/school/results/{$this->sheets[0]->id}/broadsheet/session")->assertOk();
+        $this->assertGreaterThan(32, $columns, 'Fixture must exercise a broadsheet wider than the former A3 threshold.');
+        $this->assertPdfPageWidthAtLeast($response->getContent(), max(841.89, 36 + ($columns * 26)));
+    }
+
+    /** Assert the physical PDF page accommodates the width selected from the full column count. */
+    private function assertPdfPageWidthAtLeast(string $pdf, float $expectedWidth): void
+    {
+        $this->assertMatchesRegularExpression('/\/MediaBox\s*\[\s*[\d.]+\s+[\d.]+\s+([\d.]+)\s+([\d.]+)\s*\]/', $pdf);
+        preg_match('/\/MediaBox\s*\[\s*[\d.]+\s+[\d.]+\s+([\d.]+)\s+([\d.]+)\s*\]/', $pdf, $match);
+        $this->assertGreaterThanOrEqual($expectedWidth - 0.1, (float) $match[1], 'PDF page width must cover the width allocated to all table columns.');
+    }
+
     public function test_the_whole_school_workbook_has_a_tab_per_class_with_results(): void
     {
         $jss2 = SchoolClass::create(['school_id' => $this->school->id, 'name' => 'JSS 2', 'numeric_name' => 8]);

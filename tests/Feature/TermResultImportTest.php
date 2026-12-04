@@ -13,6 +13,7 @@ use App\Models\Subject;
 use App\Models\SubjectScore;
 use App\Models\TermResult;
 use App\Models\User;
+use App\Support\SimpleXlsxReader;
 use Illuminate\Http\UploadedFile;
 use Tests\Feature\Security\SecurityTestCase;
 
@@ -86,6 +87,33 @@ class TermResultImportTest extends SecurityTestCase
         $this->assertSame(17.0, SubjectScore::where('result_sheet_id', $sheet->id)->where('subject_id', $new->id)->sole()->score);
         $this->assertSame(14.0, TermResult::where('result_sheet_id', $sheet->id)->where('subject_id', $existing->id)->sole()->total);
         $this->assertSame(17.0, TermResult::where('result_sheet_id', $sheet->id)->where('subject_id', $new->id)->sole()->total);
+    }
+
+    public function test_downloaded_template_has_no_student_id_column(): void
+    {
+        $sheet = $this->sheet();
+        $response = $this->get("/school/results/{$sheet->id}/import-template")->assertOk();
+        $path = tempnam(sys_get_temp_dir(), 'scores').'.xlsx';
+        file_put_contents($path, $response->getContent());
+        try {
+            $rows = SimpleXlsxReader::rows($path);
+            $this->assertSame(['admission_no', 'subject', 'component', 'score'], $rows[0]);
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    public function test_scores_can_be_uploaded_using_admission_number_without_student_id(): void
+    {
+        $this->student();
+        $sheet = $this->sheet();
+        $csv = "admission_no,subject,component,score\nADM-001,Digital Skills,CA1,14";
+
+        $this->post("/school/results/{$sheet->id}/import", ['file' => UploadedFile::fake()->createWithContent('scores.csv', $csv)])
+            ->assertSessionHasNoErrors()->assertSessionHas('success');
+
+        $subject = Subject::where('school_id', $this->school->id)->where('name', 'Digital Skills')->sole();
+        $this->assertSame(14.0, SubjectScore::where('result_sheet_id', $sheet->id)->where('subject_id', $subject->id)->sole()->score);
     }
 
     public function test_a_bad_row_prevents_every_score_and_new_subject_from_being_saved(): void

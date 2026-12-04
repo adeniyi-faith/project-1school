@@ -14,7 +14,7 @@ class Student extends Model
 
     protected $fillable = [
         'school_id', 'user_id', 'class_id', 'section_id', 'house_id', 'guardian_id',
-        'admission_no', 'roll_no', 'first_name', 'last_name',
+        'admission_no', 'roll_no', 'first_name', 'middle_name', 'last_name',
         'gender', 'date_of_birth', 'blood_group', 'religion',
         'nationality', 'phone', 'email', 'address', 'photo',
         'category', 'status', 'admission_date', 'previous_school',
@@ -29,7 +29,7 @@ class Student extends Model
 
     public function getFullNameAttribute(): string
     {
-        return trim("{$this->first_name} {$this->last_name}");
+        return trim(implode(' ', array_filter([$this->first_name, $this->middle_name, $this->last_name], fn ($name) => trim((string) $name) !== '')));
     }
 
     public function getPhotoUrlAttribute(): ?string

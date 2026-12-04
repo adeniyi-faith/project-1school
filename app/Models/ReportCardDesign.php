@@ -44,11 +44,20 @@ class ReportCardDesign extends Model
     ];
 
     protected $fillable = [
-        'school_id', 'name', 'is_default', 'template', 'primary_color', 'accent_color', 'font_size', 'paper',
+        'school_id', 'name', 'is_default', 'template', 'primary_color', 'accent_color', 'font_size', 'paper', 'comment_name_field',
         'term_title', 'session_title', 'options', 'stamp_path', 'footer_note',
     ];
 
     protected $casts = ['is_default' => 'boolean', 'options' => 'array'];
+
+    public const COMMENT_NAME_FIELDS = ['first_name', 'middle_name', 'full_name'];
+
+    public function commentName(Student $student): string
+    {
+        $selected = $this->comment_name_field === 'full_name' ? $student->full_name : $student->{$this->comment_name_field ?? 'first_name'};
+
+        return trim((string) $selected) !== '' ? trim((string) $selected) : (trim((string) $student->first_name) !== '' ? trim((string) $student->first_name) : $student->full_name);
+    }
 
     public function signers(): HasMany
     {

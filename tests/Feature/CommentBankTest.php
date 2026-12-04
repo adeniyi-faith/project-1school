@@ -74,6 +74,23 @@ class CommentBankTest extends SecurityTestCase
             ->assertSessionHasNoErrors();
     }
 
+    public function test_comment_name_uses_design_selection_and_falls_back_to_first_name(): void
+    {
+        $sheet = $this->classWithResults('JSS 1', [['Ada', 'female', 18, 17, 50]]);
+        $student = Student::where('first_name', 'Ada')->sole();
+        $design = ReportCardDesign::forClass($this->school->id, $sheet->class_id);
+        $design->update(['comment_name_field' => 'middle_name']);
+        $this->bank('marks.entry', 0, 100, '{name} is here ({full_name}).');
+        $teacher = $this->signer($sheet, 'Class Teacher');
+        $this->post("/school/results/{$sheet->id}/comments/fill", ['signer_id' => $teacher->id]);
+        $this->assertSame('Ada is here (Ada Test).', $this->remark($sheet, 'Ada', $teacher));
+
+        $student->update(['middle_name' => 'Adaeze']);
+        $this->post("/school/results/{$sheet->id}/comments/fill", ['signer_id' => $teacher->id, 'overwrite' => true]);
+        $this->assertSame('Adaeze is here (Ada Adaeze Test).', $this->remark($sheet, 'Ada', $teacher));
+        $this->assertSame('Ada Adaeze Test', $student->fresh()->full_name);
+    }
+
     public function test_filling_a_class_picks_the_comment_for_each_average_and_fills_the_blanks(): void
     {
         // Ada 85, Bayo 45

@@ -355,7 +355,7 @@ function BulkUploadPanel({ sheet, canImport, errors }: Pick<Props, 'sheet' | 'ca
                 <div>
                     <h2 className="font-semibold text-slate-900 dark:text-white">Upload many scores</h2>
                     <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                        Fill in the Excel template, or upload an Excel (.xlsx) or CSV file. Use one row for each student, subject and score part. Existing subjects are added to this class automatically. Class-wide staff can also add new subjects; teachers can upload only subjects assigned to them.
+                        Fill in the Excel template, or upload an Excel (.xlsx) or CSV file. Use one row for each student, subject and score part; the admission number identifies the student. Existing subjects are added to this class automatically. Class-wide staff can also add new subjects; teachers can upload only subjects assigned to them.
                     </p>
                 </div>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

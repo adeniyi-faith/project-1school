@@ -20,9 +20,11 @@ function formatDate(d: string | null) {
 
 export default function Terms({ years, canEdit }: Props) {
     const [yearOpen, setYearOpen] = useState(false);
+    const [yearEditing, setYearEditing] = useState<AcademicYearWithTerms | null>(null);
     const [editing, setEditing] = useState<Term | null>(null);
 
     const yearForm = useForm({ name: '', start_date: '', end_date: '', make_current: false });
+    const yearEditForm = useForm({ name: '' });
     const termForm = useForm({ name: '', start_date: '', end_date: '' });
 
     function openTerm(t: Term) {
@@ -34,6 +36,18 @@ export default function Terms({ years, canEdit }: Props) {
     function saveYear(e: React.FormEvent) {
         e.preventDefault();
         yearForm.post('/school/academics/years', { onSuccess: () => { setYearOpen(false); yearForm.reset(); } });
+    }
+
+    function openYearName(year: AcademicYearWithTerms) {
+        yearEditForm.setData({ name: year.name });
+        yearEditForm.clearErrors();
+        setYearEditing(year);
+    }
+
+    function saveYearName(e: React.FormEvent) {
+        e.preventDefault();
+        if (!yearEditing) return;
+        yearEditForm.put(`/school/academics/years/${yearEditing.id}`, { onSuccess: () => setYearEditing(null) });
     }
 
     function saveTerm(e: React.FormEvent) {
@@ -72,6 +86,7 @@ export default function Terms({ years, canEdit }: Props) {
                     <Panel
                         key={year.id}
                         title={<span className="inline-flex items-center gap-2">{year.name} {year.is_current && <Pill tone="good">Current year</Pill>}</span>}
+                        action={canEdit && <Button variant="outline" size="sm" onClick={() => openYearName(year)} className="inline-flex items-center gap-1.5"><Pencil className="size-3.5" /> Edit name</Button>}
                         description={year.start_date ? `${formatDate(year.start_date)} – ${formatDate(year.end_date)}` : undefined}
                         flush
                     >
@@ -135,6 +150,26 @@ export default function Terms({ years, canEdit }: Props) {
                             <Button type="button" variant="ghost" onClick={() => setYearOpen(false)}>Cancel</Button>
                             <Button type="submit" disabled={yearForm.processing} className="bg-indigo-600 text-white hover:bg-indigo-700">
                                 {yearForm.processing ? 'Saving…' : 'Add year'}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={yearEditing !== null} onOpenChange={open => { if (!open) setYearEditing(null); }}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader><DialogTitle>Edit school year name</DialogTitle></DialogHeader>
+                    <form onSubmit={saveYearName} className="mt-2 space-y-4">
+                        <div className="space-y-1.5">
+                            <Label htmlFor="year-edit-name">Name</Label>
+                            <Input id="year-edit-name" value={yearEditForm.data.name} onChange={e => yearEditForm.setData('name', e.target.value)} placeholder="e.g. 2026/2027" />
+                            {yearEditForm.errors.name && <p className="text-xs text-red-500">{yearEditForm.errors.name}</p>}
+                            <p className="text-xs text-slate-500 dark:text-slate-400">Use the correct school-session name, for example 2026/2027. Existing results stay linked to this year.</p>
+                        </div>
+                        <DialogFooter>
+                            <Button type="button" variant="ghost" onClick={() => setYearEditing(null)}>Cancel</Button>
+                            <Button type="submit" disabled={yearEditForm.processing} className="bg-indigo-600 text-white hover:bg-indigo-700">
+                                {yearEditForm.processing ? 'Saving…' : 'Save name'}
                             </Button>
                         </DialogFooter>
                     </form>
