@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useCan } from '@/lib/can';
-import { Plus, Search, Users, Eye, Pencil, Trash2, MoreHorizontal, ChevronRight, ImageUp, FileUp, KeyRound, ListOrdered } from 'lucide-react';
+import { Plus, Search, Users, Eye, Pencil, Trash2, MoreHorizontal, ChevronRight, ImageUp, FileUp, KeyRound, ListOrdered, Download } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import AppLayout from '@/Layouts/AppLayout';
 import { Button } from '@/components/ui/button';
@@ -59,6 +59,8 @@ export default function StudentsIndex() {
     const visibleSections = filters.class_id
         ? sections.filter((s) => String(s.class_id) === filters.class_id)
         : sections;
+
+    const exportUrl = (format: 'xlsx' | 'csv') => `/school/students/export?${new URLSearchParams({ ...(filters.class_id ? { class_id: filters.class_id } : {}), format }).toString()}`;
 
     const confirmDelete = (s: Student) => {
         if (confirm(`Remove student "${s.full_name}"?`)) router.delete(`/school/students/${s.id}`);
@@ -137,7 +139,12 @@ export default function StudentsIndex() {
                                 <SelectItem value="inactive">Inactive</SelectItem>
                             </SelectContent>
                         </Select>
+                        {can('students.view') && <div className="ml-auto flex flex-wrap gap-2">
+                            <a href={exportUrl('xlsx')} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200"><Download className="size-4" /> Excel</a>
+                            <a href={exportUrl('csv')} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200"><Download className="size-4" /> CSV</a>
+                        </div>}
                     </div>
+                    <p className="px-4 pt-2 text-xs text-slate-500 dark:text-slate-400">Choose a class above to download just that class, or leave “All classes” selected to download the whole school.</p>
 
                     {students.data.length === 0 ? (
                         <EmptyState icon={Users} title="No students found" text="Try a different name, or clear the class and status filters." />

@@ -9,6 +9,7 @@ use App\Models\Section;
 use App\Models\Student;
 use App\Models\StudentCertificate;
 use App\Models\StudentDocument;
+use App\Support\SimpleXlsx;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +61,63 @@ class StudentController extends Controller
                 'transferred' => Student::where('status', 'transferred')->count(),
             ],
         ]);
+    }
+
+    public function export(Request $request)
+    {
+        $sid = $this->getSchoolId();
+        $data = $request->validate([
+            'class_id' => ['nullable', 'integer', Rule::exists('classes', 'id')->where('school_id', $sid)->whereNull('deleted_at')],
+            'format' => ['nullable', Rule::in(['xlsx', 'csv'])],
+        ]);
+        $class = isset($data['class_id']) ? SchoolClass::where('school_id', $sid)->findOrFail($data['class_id']) : null;
+        $students = Student::with(['schoolClass:id,name', 'section:id,name', 'guardian:id,name,relation,phone,email,occupation,address', 'house:id,name'])
+            ->when($class, fn ($q) => $q->where('class_id', $class->id))
+            ->orderBy('class_id')->orderBy('admission_no')->get();
+
+        $headings = ['Admission number', 'First name', 'Middle name', 'Last name', 'Full name', 'Gender', 'Date of birth', 'Student phone', 'Student email', 'Home address', 'Class', 'Arm', 'House', 'Status', 'Category', 'Admission date', 'Previous school', 'Religion', 'Nationality', 'Blood group', 'Parent/guardian name', 'Relationship', 'Parent phone', 'Parent email', 'Parent occupation', 'Parent address'];
+        $rows = [$headings];
+        foreach ($students as $student) {
+            $rows[] = [
+                $student->admission_no, $student->first_name, $student->middle_name, $student->last_name, $student->full_name,
+                $student->gender, $student->date_of_birth?->format('Y-m-d'), $student->phone, $student->email, $student->address,
+                $student->schoolClass?->name, $student->section?->name, $student->house?->name, $student->status, $student->category,
+                $student->admission_date?->format('Y-m-d'), $student->previous_school, $student->religion, $student->nationality,
+                $student->blood_group, $student->guardian?->name, $student->guardian?->relation, $student->guardian?->phone,
+                $student->guardian?->email, $student->guardian?->occupation, $student->guardian?->address,
+            ];
+        }
+
+        $scope = $class ? str($class->name)->slug() : 'all-students';
+        $format = $data['format'] ?? 'xlsx';
+        $filename = "students-{$scope}.{$format}";
+        if ($format === 'csv') {
+            $out = fopen('php://temp', 'r+');
+            fwrite($out, "\xEF\xBB\xBF");
+            foreach ($rows as $row) {
+                fputcsv($out, array_map(fn ($value) => $this->safeCsvValue($value), $row));
+            }
+            rewind($out);
+            $csv = stream_get_contents($out);
+            fclose($out);
+
+            return response($csv, 200, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => "attachment; filename=\"{$filename}\""]);
+        }
+
+        $widths = array_fill(0, count($headings), 20);
+        $bytes = (new SimpleXlsx)->sheet('Students', $rows, ['bold_rows' => [0], 'freeze_rows' => 1, 'widths' => $widths])->bytes();
+
+        return response($bytes, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+        ]);
+    }
+
+    private function safeCsvValue(mixed $value): string
+    {
+        $value = (string) ($value ?? '');
+
+        return preg_match('/^[\s]*[=+\-@]/u', $value) ? "'{$value}" : $value;
     }
 
     public function create(): Response

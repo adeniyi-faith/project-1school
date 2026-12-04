@@ -253,6 +253,7 @@ Route::middleware('auth')->group(function () {
             Route::get('students/logins/{token}/excel',         [StudentLoginController::class, 'excel'])->middleware('permission:students.logins')->whereUuid('token')->name('students.logins.excel');
             Route::get('students/renumber',  [StudentRenumberController::class, 'index'])->middleware('permission:students.edit')->name('students.renumber');
             Route::post('students/renumber', [StudentRenumberController::class, 'apply'])->middleware('permission:students.edit')->name('students.renumber.apply');
+            Route::get('students/export', [StudentController::class, 'export'])->middleware('permission:students.view')->name('students.export');
             Route::resource('students', StudentController::class)->only(['create', 'store'])->middleware('permission:students.create');
             Route::resource('students', StudentController::class)->only(['index', 'show'])->middleware('permission:students.view');
             Route::resource('students', StudentController::class)->only(['edit', 'update'])->middleware('permission:students.edit');
