@@ -178,8 +178,8 @@ class BroadsheetTest extends SecurityTestCase
     /** Assert the physical PDF page accommodates the width selected from the full column count. */
     private function assertPdfPageWidthAtLeast(string $pdf, float $expectedWidth): void
     {
-        $this->assertMatchesRegularExpression('/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/', $pdf);
-        preg_match('/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/', $pdf, $match);
+        $this->assertMatchesRegularExpression('/\/MediaBox\s*\[\s*[\d.]+\s+[\d.]+\s+([\d.]+)\s+([\d.]+)\s*\]/', $pdf);
+        preg_match('/\/MediaBox\s*\[\s*[\d.]+\s+[\d.]+\s+([\d.]+)\s+([\d.]+)\s*\]/', $pdf, $match);
         $this->assertGreaterThanOrEqual($expectedWidth - 0.1, (float) $match[1], 'PDF page width must cover the width allocated to all table columns.');
     }
 

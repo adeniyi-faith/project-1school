@@ -113,7 +113,9 @@ class BroadsheetController extends Controller
             'font' => $columns > 60 ? 6 : 7,
             'num' => fn ($v) => $v === null ? '' : rtrim(rtrim(number_format((float) $v, 2, '.', ''), '0'), '.'),
             'shortTerm' => fn ($n) => $this->broadsheets->shortTerm($n),
-        ])->setPaper([0, 0, $pageWidth, $pageHeight], 'landscape')->output();
+        // Dompdf swaps custom rectangle dimensions when landscape is specified,
+        // so pass them in reverse order to get the intended wide MediaBox.
+        ])->setPaper([0, 0, $pageHeight, $pageWidth], 'landscape')->output();
 
         return $this->file($bytes, $title, 'pdf');
     }

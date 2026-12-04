@@ -92,7 +92,7 @@ class ReportCardDesignController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:80',
-            'comment_name_field' => ['required', Rule::in(ReportCardDesign::COMMENT_NAME_FIELDS)],
+            'comment_name_field' => ['sometimes', 'required', Rule::in(ReportCardDesign::COMMENT_NAME_FIELDS)],
             'is_default' => 'boolean',
             'template' => ['required', Rule::in(ReportCardDesign::TEMPLATES)],
             'primary_color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
