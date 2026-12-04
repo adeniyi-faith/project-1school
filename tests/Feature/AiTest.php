@@ -125,6 +125,23 @@ class AiTest extends SecurityTestCase
         $this->assertNull(PlatformSetting::get('ai_api_key'));
     }
 
+    public function test_ai_comments_use_configured_middle_name_only_after_generation(): void
+    {
+        $this->switchOn();
+        $design = ReportCardDesign::forClass($this->school->id, $this->sheet->class_id);
+        $design->update(['comment_name_field' => 'middle_name']);
+        Student::where('first_name', 'Ada')->update(['middle_name' => 'Adaeze']);
+        $this->fakeGemini(['comments' => [['n' => 1, 'comment' => '{name} did well.']]]);
+        $ada = Student::where('first_name', 'Ada')->value('id');
+
+        $this->postJson("/school/results/{$this->sheet->id}/comments/ai", ['signer_id' => $this->teacherSigner()->id, 'student_ids' => [$ada]])
+            ->assertOk()->assertJsonPath("comments.{$ada}", 'Adaeze did well.');
+        Http::assertSent(function (HttpRequest $r) {
+            $body = json_encode($r->data());
+            return str_contains($body, 'Student 1, a girl') && ! str_contains($body, 'Adaeze') && ! str_contains($body, 'Ada');
+        });
+    }
+
     public function test_ai_comments_are_drafted_without_names_and_not_saved(): void
     {
         $this->switchOn();

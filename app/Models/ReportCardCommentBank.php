@@ -28,13 +28,13 @@ class ReportCardCommentBank extends Model
     }
 
     /** The comment with its blanks filled in for one student */
-    public static function render(string $text, Student $student, ?float $average, ?int $position, ?int $classSize): string
+    public static function render(string $text, Student $student, ?float $average, ?int $position, ?int $classSize, ?string $name = null): string
     {
         $female = $student->gender === 'female';
         $male = $student->gender === 'male';
 
         $text = strtr($text, [
-            '{name}' => $student->first_name,
+            '{name}' => $name ?? (trim((string) $student->first_name) !== '' ? $student->first_name : $student->full_name),
             '{full_name}' => $student->full_name,
             '{average}' => $average === null ? '' : rtrim(rtrim(number_format($average, 2, '.', ''), '0'), '.').'%',
             '{position}' => $position ? self::ordinal($position).($classSize ? " of {$classSize}" : '') : '',

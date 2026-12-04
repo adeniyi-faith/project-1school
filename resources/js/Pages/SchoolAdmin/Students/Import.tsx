@@ -7,7 +7,7 @@ import { PageHeader, Panel, Pill } from '@/components/app/kit';
 import { ArrowLeft, Download, FileUp, Loader2, X } from 'lucide-react';
 
 interface PreviewRow {
-    line: number; name: string; admission_no: string; gender: string; class: string; arm: string; date_of_birth: string; parent: string; phone: string; errors: string[];
+    line: number; name: string; middle_name: string; admission_no: string; gender: string; class: string; arm: string; date_of_birth: string; parent: string; phone: string; errors: string[];
 }
 interface Preview { token: string; ok: number; bad: number; rows: PreviewRow[] }
 interface Props { classes: { name: string; arms: string[] }[]; maxRows: number }

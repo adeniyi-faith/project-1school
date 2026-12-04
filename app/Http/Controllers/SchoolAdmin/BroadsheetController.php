@@ -97,17 +97,23 @@ class BroadsheetController extends Controller
         return $this->file($xlsx->bytes(), $title, 'xlsx');
     }
 
-    /** Landscape; A3 when there are too many columns to read on A4 */
+    /**
+     * Use a landscape page whose width grows with the actual column count. The
+     * standard A3 threshold still clipped wide classes because table content
+     * (notably long subject names) can exceed the page's usable width.
+     */
     private function pdf(string $view, array $b, int $columns, ResultSheet $sheet, string $title): Response
     {
         $color = ReportCardDesign::forClass($sheet->school_id, $sheet->class_id)->primary_color ?: '#312e81';
+        $pageWidth = max(841.89, 36 + ($columns * 26)); // points; at least A4 landscape
+        $pageHeight = 595.28; // A4 landscape height, independent of the table width
         $bytes = Pdf::loadView($view, [
             'sheet' => $b,
             'color' => $color,
             'font' => $columns > 60 ? 6 : 7,
             'num' => fn ($v) => $v === null ? '' : rtrim(rtrim(number_format((float) $v, 2, '.', ''), '0'), '.'),
             'shortTerm' => fn ($n) => $this->broadsheets->shortTerm($n),
-        ])->setPaper($columns > 32 ? 'a3' : 'a4', 'landscape')->output();
+        ])->setPaper([0, 0, $pageWidth, $pageHeight], 'landscape')->output();
 
         return $this->file($bytes, $title, 'pdf');
     }

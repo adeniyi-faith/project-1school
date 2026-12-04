@@ -55,7 +55,7 @@ class ReportCardController extends Controller
                 'writer_permission' => $s->writer_permission,
                 'can_write' => $sheet->status !== 'locked' && $s->canWrite($user),
             ]),
-            'students' => TermResultSummary::where('result_sheet_id', $sheet->id)->with('student:id,first_name,last_name,admission_no,gender')->get()
+            'students' => TermResultSummary::where('result_sheet_id', $sheet->id)->with('student:id,first_name,middle_name,last_name,admission_no,gender')->get()
                 ->filter(fn ($s) => $s->student)
                 ->sortBy(fn ($s) => $s->student->full_name)
                 ->map(fn (TermResultSummary $s) => [
@@ -124,7 +124,7 @@ class ReportCardController extends Controller
         $signer = ReportCardSigner::where('report_card_design_id', $design->id)->findOrFail($data['signer_id']);
         abort_unless($signer->canWrite($request->user()), 403);
 
-        return response()->json(['comments' => (object) $writer->draft($sheet, $signer, $data['student_ids'], $request->user())]);
+        return response()->json(['comments' => (object) $writer->draft($sheet, $signer, $data['student_ids'], $request->user(), $design)]);
     }
 
     /** One signer's comments for the class. Who may write is set on the signer (teachers or heads). */

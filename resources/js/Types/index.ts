@@ -113,6 +113,7 @@ export interface Student {
     admission_no: string;
     roll_no: string | null;
     first_name: string;
+    middle_name: string | null;
     last_name: string | null;
     full_name: string;
     gender: 'male' | 'female' | 'other';
@@ -268,6 +269,7 @@ export interface Staff {
     designation_id: number | null;
     emp_id: string;
     first_name: string;
+    middle_name: string | null;
     last_name: string | null;
     full_name: string;
     gender: 'male' | 'female' | 'other';
@@ -566,6 +568,7 @@ export interface ReportCardSignerRow {
 
 /** A report card design: layout, colours, titles, on/off parts and signers */
 export interface ReportCardDesignRow {
+    comment_name_field: 'first_name' | 'middle_name' | 'full_name';
     id: number;
     name: string;
     is_default: boolean;

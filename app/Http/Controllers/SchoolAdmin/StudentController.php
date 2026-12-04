@@ -75,6 +75,7 @@ class StudentController extends Controller
         $data = $request->validate([
             // Personal
             'first_name'      => 'required|string|max:100',
+            'middle_name'     => 'nullable|string|max:100',
             'last_name'       => 'nullable|string|max:100',
             'gender'          => 'required|in:male,female,other',
             'date_of_birth'   => 'nullable|date|before:tomorrow',
@@ -174,6 +175,7 @@ class StudentController extends Controller
     {
         $data = $request->validate([
             'first_name'      => 'required|string|max:100',
+            'middle_name'     => 'nullable|string|max:100',
             'last_name'       => 'nullable|string|max:100',
             'gender'          => 'required|in:male,female,other',
             'date_of_birth'   => 'nullable|date|before:tomorrow',

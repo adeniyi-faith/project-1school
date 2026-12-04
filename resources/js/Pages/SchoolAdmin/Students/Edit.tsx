@@ -20,6 +20,7 @@ interface Props extends PageProps {
 
 const schema = z.object({
     first_name:      z.string().min(1, 'First name is required'),
+    middle_name:     z.string().optional(),
     last_name:       z.string().optional(),
     gender:          z.enum(['male', 'female', 'other']),
     date_of_birth:   z.string().optional(),
@@ -56,6 +57,7 @@ export default function EditStudent() {
             resolver: zodResolver(schema),
             defaultValues: {
                 first_name:      student.first_name,
+                middle_name:     student.middle_name ?? '',
                 last_name:       student.last_name ?? '',
                 gender:          student.gender,
                 date_of_birth:   student.date_of_birth?.slice(0, 10) ?? '',
@@ -134,6 +136,7 @@ export default function EditStudent() {
                         <CardHeader className="pb-3"><CardTitle className="text-sm">Personal Information</CardTitle></CardHeader>
                         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <Field name="first_name" label="First Name" required />
+                            <Field name="middle_name" label="Middle Name" />
                             <Field name="last_name"  label="Last Name" />
                             <div className="space-y-1.5">
                                 <Label className="text-sm font-medium">Gender</Label>

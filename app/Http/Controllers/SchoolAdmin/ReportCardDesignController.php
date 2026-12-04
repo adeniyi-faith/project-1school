@@ -39,6 +39,7 @@ class ReportCardDesignController extends Controller
             'designs' => $designs->map(fn (ReportCardDesign $d) => [
                 'id' => $d->id,
                 'name' => $d->name,
+                'comment_name_field' => $d->comment_name_field ?? 'first_name',
                 'is_default' => $d->is_default,
                 'template' => $d->template,
                 'primary_color' => $d->primary_color,
@@ -91,6 +92,7 @@ class ReportCardDesignController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:80',
+            'comment_name_field' => ['required', Rule::in(ReportCardDesign::COMMENT_NAME_FIELDS)],
             'is_default' => 'boolean',
             'template' => ['required', Rule::in(ReportCardDesign::TEMPLATES)],
             'primary_color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
@@ -127,7 +129,7 @@ class ReportCardDesignController extends Controller
 
         DB::transaction(function () use ($request, $design, $data, $existing) {
             $options = array_intersect_key(($data['options'] ?? []) + $design->settings(), ReportCardDesign::DEFAULT_OPTIONS);
-            $design->fill(collect($data)->only('name', 'template', 'primary_color', 'accent_color', 'font_size', 'paper', 'term_title', 'session_title', 'footer_note')->all());
+            $design->fill(collect($data)->only('name', 'comment_name_field', 'template', 'primary_color', 'accent_color', 'font_size', 'paper', 'term_title', 'session_title', 'footer_note')->all());
             $design->options = array_map('boolval', $options);
 
             if ($request->hasFile('stamp')) {

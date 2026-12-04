@@ -339,6 +339,7 @@ Route::middleware('auth')->group(function () {
             Route::post('new-term/tick',                       [NewTermController::class, 'toggle'])->middleware('permission:exams.view')->name('new-term.tick');
             Route::get('academics/terms',                      [AcademicSetupController::class, 'terms'])->middleware('permission:exams.view')->name('academics.terms');
             Route::post('academics/years',                     [AcademicSetupController::class, 'storeYear'])->middleware('permission:exams.edit')->name('academics.years.store');
+            Route::put('academics/years/{year}',                [AcademicSetupController::class, 'updateYear'])->middleware('permission:exams.edit')->name('academics.years.update');
             Route::put('academics/terms/{term}',               [AcademicSetupController::class, 'updateTerm'])->middleware('permission:exams.edit')->name('academics.terms.update');
             Route::post('academics/terms/{term}/current',      [AcademicSetupController::class, 'makeTermCurrent'])->middleware('permission:exams.edit')->name('academics.terms.current');
             Route::get('academics/assessment',                 [AcademicSetupController::class, 'assessment'])->middleware('permission:exams.view')->name('academics.assessment');
