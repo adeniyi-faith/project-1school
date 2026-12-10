@@ -43,6 +43,8 @@ const TEMPLATE_INFO: Record<ReportCardDesignRow['template'], { label: string; te
     compact: { label: 'Compact', text: 'Smaller and tighter, fits many subjects on one page' },
     banner: { label: 'Banner', text: 'Bold coloured header band, striped tables, strong headings' },
     elegant: { label: 'Elegant', text: 'Framed page, serif lettering, thin lines. Looks like a certificate' },
+    studio: { label: 'Studio', text: 'Clean editorial look, bold name, open rows, large summary figures' },
+    tiles: { label: 'Tiles', text: 'Soft tinted header, rounded headings, summary shown as cards' },
 };
 const SIGNER_TITLES = ['Class Teacher', 'Form Master', 'Form Mistress', 'Head Teacher', 'Headmaster', 'Headmistress', 'Principal', 'Vice Principal', 'Academic Director', 'Head of Department', 'Proprietor', 'Proprietress', 'Administrator', 'Guidance Counsellor'];
 const SIZE_ITEMS = [{ value: 'small', label: 'Small' }, { value: 'normal', label: 'Normal' }, { value: 'large', label: 'Large' }];

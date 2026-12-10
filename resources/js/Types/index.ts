@@ -573,7 +573,7 @@ export interface ReportCardDesignRow {
     id: number;
     name: string;
     is_default: boolean;
-    template: 'classic' | 'modern' | 'compact' | 'banner' | 'elegant';
+    template: 'classic' | 'modern' | 'compact' | 'banner' | 'elegant' | 'studio' | 'tiles';
     primary_color: string;
     accent_color: string;
     font_size: 'small' | 'normal' | 'large';

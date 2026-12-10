@@ -52,3 +52,44 @@
     .line { max-width: 120px; margin: 0 auto; border-top: 1px solid #9ca3af; padding-top: 2px; font-size: {{ $fs - 2 }}px; color: #374151; }
     .owed { color: #b91c1c; font-weight: bold; }
 </style>
+
+@if($t === 'studio' || $t === 'tiles')
+    @php
+        // Mix a school colour with white (the PDF engine has no color-mix)
+        $tint = function ($hex, $amount) {
+            $rgb = sscanf($hex, '#%02x%02x%02x');
+            return vsprintf('#%02x%02x%02x', array_map(fn ($c) => (int) round(255 - (255 - $c) * $amount), $rgb));
+        };
+        $soft = $tint($d['primary'], 0.08);
+        $rule = $tint($d['primary'], 0.18);
+    @endphp
+@endif
+@if($t === 'studio')
+<style>
+    .head { border-bottom: 0; border-top: 7px solid {{ $d['primary'] }}; }
+    .head td { padding-top: 10px; }
+    .school { font-size: {{ $fs + 11 }}px; }
+    .title { text-align: left; font-size: {{ $fs + 5 }}px; letter-spacing: 0; text-transform: none; color: #111827; border-left: 6px solid {{ $d['accent'] }}; padding: 1px 0 1px 9px; }
+    table.info { background: {{ $soft }}; }
+    table.grid th { background: #fff; color: {{ $d['primary'] }}; border: 0; border-bottom: 2px solid #111827; }
+    table.grid td { border: 0; border-bottom: 1px solid {{ $rule }}; padding: 4px; }
+    table.grid.summary th { border: 0; border-top: 3px solid {{ $d['accent'] }}; background: {{ $soft }}; color: #4b5563; font-weight: normal; }
+    table.grid.summary td { background: {{ $soft }}; border: 0; font-size: {{ $fs + 5 }}px; font-weight: bold; color: {{ $d['primary'] }}; }
+    .box { border: 0; border-top: 2px solid {{ $d['primary'] }}; padding-left: 0; padding-right: 0; }
+    .box h4 { text-transform: none; font-size: {{ $fs + 1 }}px; }
+</style>
+@elseif($t === 'tiles')
+<style>
+    .head { border-bottom: 0; background: {{ $soft }}; }
+    .head td { padding: 8px 10px; }
+    .title { background: {{ $d['primary'] }}; color: #fff; border-radius: 12px; padding: 5px 10px; width: 70%; margin-left: auto; margin-right: auto; }
+    table.info { border: 1px solid {{ $rule }}; }
+    table.grid th { background: {{ $soft }}; color: {{ $d['primary'] }}; border: 0; border-bottom: 2px solid {{ $d['primary'] }}; }
+    table.grid td { border: 0; border-bottom: 1px solid {{ $rule }}; }
+    table.grid tr:nth-child(even) td { background: {{ $tint($d['primary'], 0.035) }}; }
+    table.grid.summary { border-collapse: separate; border-spacing: 4px 0; }
+    table.grid.summary th { border: 0; border-radius: 8px 8px 0 0; background: {{ $d['primary'] }}; color: #fff; }
+    table.grid.summary td { background: {{ $soft }}; border: 0; border-bottom: 3px solid {{ $d['accent'] }}; border-radius: 0 0 8px 8px; font-size: {{ $fs + 3 }}px; padding: 6px 3px; }
+    .box { border: 1px solid {{ $rule }}; border-radius: 8px; background: {{ $soft }}; }
+</style>
+@endif

@@ -49,7 +49,7 @@
         </tbody>
     </table>
 
-    <table class="grid">
+    <table class="grid summary">
         <tr>
             <th>Subjects taken</th><th>Total score</th><th>Average</th><th>Overall grade</th>
             @if($d['show_overall_position'])<th>Position in class</th>@endif
