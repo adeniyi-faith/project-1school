@@ -2,6 +2,7 @@
     $d = $card['design'];
     $remarks = $card['remarks'] ?? [];
     $commenters = collect($d['signers'])->filter(fn ($s) => $s['has_comment'])->values();
+    $signatureSigners = collect($d['signers'])->filter(fn ($s) => $s['show_signature'] ?? true)->values();
 @endphp
 @if(isset($card['remarks']) && $commenters->isNotEmpty())
     @if($d['template'] === 'compact' && $commenters->count() > 1)
@@ -16,9 +17,9 @@
         @endforeach
     @endif
 @endif
-@if($d['show_signatures'] && count($d['signers']))
+@if($d['show_signatures'] && ($signatureSigners->isNotEmpty() || $d['stamp']))
     <table class="signs"><tr>
-        @foreach($d['signers'] as $sg)
+        @foreach($signatureSigners as $sg)
             <td>
                 @if($sg['signature'])<img class="sigimg" src="{{ $sg['signature'] }}"><br>@else<div style="height:30px"></div>@endif
                 <div class="line">{{ $sg['label'] }}@if($sg['name'])<br><strong>{{ $sg['name'] }}</strong>@endif</div>

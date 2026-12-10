@@ -49,6 +49,6 @@
     .signs td { vertical-align: bottom; text-align: center; padding: 0 6px; }
     .sigimg { height: 34px; max-width: 140px; }
     .stamp { height: 70px; }
-    .line { border-top: 1px solid #9ca3af; padding-top: 2px; font-size: {{ $fs - 2 }}px; color: #374151; }
+    .line { max-width: 120px; margin: 0 auto; border-top: 1px solid #9ca3af; padding-top: 2px; font-size: {{ $fs - 2 }}px; color: #374151; }
     .owed { color: #b91c1c; font-weight: bold; }
 </style>

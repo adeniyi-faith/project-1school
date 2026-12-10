@@ -20,9 +20,9 @@ class ReportCardSigner extends Model
         'results.publish' => 'Heads (staff who approve and publish results)',
     ];
 
-    protected $fillable = ['school_id', 'report_card_design_id', 'label', 'name', 'has_comment', 'writer_permission', 'signature_path', 'sort_order'];
+    protected $fillable = ['school_id', 'report_card_design_id', 'label', 'name', 'has_comment', 'writer_permission', 'signature_path', 'show_signature', 'sort_order'];
 
-    protected $casts = ['has_comment' => 'boolean', 'sort_order' => 'integer'];
+    protected $casts = ['has_comment' => 'boolean', 'show_signature' => 'boolean', 'sort_order' => 'integer'];
 
     public function design(): BelongsTo
     {

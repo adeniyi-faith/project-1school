@@ -306,6 +306,7 @@ class ReportCardService
                 'label' => $s->label,
                 'name' => $s->name,
                 'has_comment' => $s->has_comment,
+                'show_signature' => $s->show_signature,
                 'signature' => EmbeddedImage::from($s->signature_path),
             ])->all(),
         ];

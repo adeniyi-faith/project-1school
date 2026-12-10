@@ -562,6 +562,7 @@ export interface ReportCardSignerRow {
     label: string;
     name: string | null;
     has_comment: boolean;
+    show_signature: boolean;
     writer_permission: string;
     has_signature: boolean;
 }
