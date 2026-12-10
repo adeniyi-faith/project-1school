@@ -53,7 +53,7 @@ class ReportCardDesignController extends Controller
                 'has_stamp' => (bool) $d->stamp_path,
                 'signers' => $d->signers->map(fn (ReportCardSigner $s) => [
                     'id' => $s->id, 'label' => $s->label, 'name' => $s->name, 'has_comment' => $s->has_comment,
-                    'writer_permission' => $s->writer_permission, 'has_signature' => (bool) $s->signature_path,
+                    'writer_permission' => $s->writer_permission, 'show_signature' => $s->show_signature, 'has_signature' => (bool) $s->signature_path,
                 ]),
             ]),
             'classes' => SchoolClass::orderBy('numeric_name')->orderBy('id')->get(['id', 'name', 'report_card_design_id']),
@@ -79,7 +79,7 @@ class ReportCardDesignController extends Controller
             $copy = $source->replicate(['is_default', 'stamp_path']);
             $copy->fill(['name' => $data['name'], 'is_default' => false])->save();
             foreach ($source->signers as $signer) {
-                $copy->signers()->create($signer->only('label', 'name', 'has_comment', 'writer_permission', 'sort_order') + ['school_id' => $copy->school_id]);
+                $copy->signers()->create($signer->only('label', 'name', 'has_comment', 'writer_permission', 'show_signature', 'sort_order') + ['school_id' => $copy->school_id]);
             }
 
             return $copy;
@@ -111,6 +111,7 @@ class ReportCardDesignController extends Controller
             'signers.*.label' => 'required|string|max:60',
             'signers.*.name' => 'nullable|string|max:100',
             'signers.*.has_comment' => 'boolean',
+            'signers.*.show_signature' => 'boolean',
             'signers.*.writer_permission' => ['required', Rule::in(array_keys(ReportCardSigner::WRITERS))],
             'signers.*.signature' => self::IMAGE_RULE,
             'signers.*.remove_signature' => 'boolean',
@@ -153,6 +154,7 @@ class ReportCardDesignController extends Controller
                     'label' => $row['label'],
                     'name' => $row['name'] ?? null,
                     'has_comment' => (bool) ($row['has_comment'] ?? false),
+                    'show_signature' => (bool) ($row['show_signature'] ?? ($signer->exists ? $signer->show_signature : true)),
                     'writer_permission' => $row['writer_permission'],
                     'sort_order' => $i,
                 ]);
@@ -262,6 +264,7 @@ class ReportCardDesignController extends Controller
             'signers.*.label' => 'nullable|string|max:60',
             'signers.*.name' => 'nullable|string|max:100',
             'signers.*.has_comment' => 'boolean',
+            'signers.*.show_signature' => 'boolean',
             'signers.*.signature' => $image,
             'signers.*.remove_signature' => 'boolean',
         ]);
@@ -292,6 +295,7 @@ class ReportCardDesignController extends Controller
                     'label' => $row['label'] ?? '',
                     'name' => $row['name'] ?? null,
                     'has_comment' => (bool) ($row['has_comment'] ?? true),
+                    'show_signature' => (bool) ($row['show_signature'] ?? $old?->show_signature ?? true),
                     'signature' => EmbeddedImage::fromUpload($request->file("signers.$i.signature")) ?? $kept,
                 ];
             }

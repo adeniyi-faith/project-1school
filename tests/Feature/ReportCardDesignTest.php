@@ -49,7 +49,8 @@ class ReportCardDesignTest extends SecurityTestCase
             'term_title' => 'Terminal Report', 'session_title' => 'Cumulative Report', 'footer_note' => 'Not valid without the school stamp.',
             'options' => ['show_photo' => true, 'show_class_stats' => false],
             'signers' => $design->signers()->get()->map(fn ($s) => [
-                'id' => $s->id, 'label' => $s->label, 'name' => null, 'has_comment' => true, 'writer_permission' => $s->writer_permission,
+                'id' => $s->id, 'label' => $s->label, 'name' => null, 'has_comment' => true,
+                'show_signature' => $s->show_signature, 'writer_permission' => $s->writer_permission,
             ])->all(),
         ], $overrides);
     }
@@ -145,6 +146,34 @@ class ReportCardDesignTest extends SecurityTestCase
             ->assertHeader('content-type', 'text/html; charset=UTF-8')
             ->assertSee('Download PDF', false)
             ->assertSee('width=device-width', false);
+    }
+
+    public function test_teacher_comments_can_print_without_signature_lines(): void
+    {
+        $design = $this->default();
+        $payload = $this->payload($design);
+        foreach ($payload['signers'] as &$signer) {
+            $signer['has_comment'] = true;
+            $signer['show_signature'] = false;
+        }
+        unset($signer);
+
+        $this->post("/school/academics/report-card-designs/{$design->id}", $payload)->assertSessionHasNoErrors();
+
+        $printed = app(ReportCardService::class)->sampleCards($design->fresh(), 'term');
+        $html = view('report-cards.term', ['cards' => $printed])->render();
+
+        $this->assertStringContainsString("Class Teacher's comment", $html);
+        $this->assertStringNotContainsString('<table class="signs">', $html);
+        $this->assertStringContainsString('max-width: 120px', $html, 'Any enabled signature rule should be short and centred.');
+
+        $year = AcademicYear::create(['school_id' => $this->school->id, 'name' => '2026/2027', 'start_date' => '2026-09-07', 'end_date' => '2027-07-23', 'is_current' => true]);
+        $sheet = ResultSheet::create(['school_id' => $this->school->id, 'term_id' => $year->terms()->first()->id, 'class_id' => $this->jss1->id]);
+        $teacher = $this->makeUser($this->school, 'teacher');
+        $this->actingAs($teacher)->get("/school/results/{$sheet->id}/report-cards", ['X-Inertia' => 'true'])
+            ->assertOk()
+            ->assertJsonPath('props.signers.0.label', 'Class Teacher')
+            ->assertJsonPath('props.signers.0.can_write', true);
     }
 
     public function test_try_it_shows_unsaved_choices_and_pictures_without_saving_anything(): void

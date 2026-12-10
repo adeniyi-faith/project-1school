@@ -49,7 +49,7 @@
         </tbody>
     </table>
 
-    <table class="grid">
+    <table class="grid summary">
         <tr><th>Year average</th><th>Overall grade</th>@if($d['show_overall_position'])<th>Position for the year</th>@endif<th>End-of-year decision</th></tr>
         <tr>
             <td><strong>{{ $n($card['summary']['average']) }}%</strong></td>

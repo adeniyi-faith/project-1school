@@ -43,6 +43,8 @@ const TEMPLATE_INFO: Record<ReportCardDesignRow['template'], { label: string; te
     compact: { label: 'Compact', text: 'Smaller and tighter, fits many subjects on one page' },
     banner: { label: 'Banner', text: 'Bold coloured header band, striped tables, strong headings' },
     elegant: { label: 'Elegant', text: 'Framed page, serif lettering, thin lines. Looks like a certificate' },
+    studio: { label: 'Studio', text: 'Clean editorial look, bold name, open rows, large summary figures' },
+    tiles: { label: 'Tiles', text: 'Soft tinted header, rounded headings, summary shown as cards' },
 };
 const SIGNER_TITLES = ['Class Teacher', 'Form Master', 'Form Mistress', 'Head Teacher', 'Headmaster', 'Headmistress', 'Principal', 'Vice Principal', 'Academic Director', 'Head of Department', 'Proprietor', 'Proprietress', 'Administrator', 'Guidance Counsellor'];
 const SIZE_ITEMS = [{ value: 'small', label: 'Small' }, { value: 'normal', label: 'Normal' }, { value: 'large', label: 'Large' }];
@@ -148,7 +150,7 @@ function DesignEditor({ design, classes, designs, templates, writers, optionLabe
         if (data.stamp) body.append('stamp', data.stamp);
         if (trialLogo) body.append('school_logo', trialLogo);
         data.signers.forEach((s, i) => {
-            (['id', 'label', 'name', 'has_comment', 'remove_signature'] as const).forEach(k => appendDeep(body, `signers[${i}][${k}]`, s[k]));
+            (['id', 'label', 'name', 'has_comment', 'show_signature', 'remove_signature'] as const).forEach(k => appendDeep(body, `signers[${i}][${k}]`, s[k]));
             if (s.signature) body.append(`signers[${i}][signature]`, s.signature);
         });
         void tryOut.show(`${base}/try`, body, type === 'session' ? 'Preview: full-year card' : 'Preview: term card');
@@ -172,7 +174,7 @@ function DesignEditor({ design, classes, designs, templates, writers, optionLabe
         e.preventDefault();
         form.transform(d => ({
             ...d,
-            signers: d.signers.map(s => ({ id: s.id, label: s.label, name: s.name, has_comment: s.has_comment, writer_permission: s.writer_permission, signature: s.signature, remove_signature: s.remove_signature })),
+            signers: d.signers.map(s => ({ id: s.id, label: s.label, name: s.name, has_comment: s.has_comment, show_signature: s.show_signature, writer_permission: s.writer_permission, signature: s.signature, remove_signature: s.remove_signature })),
         }));
         form.post(base, { forceFormData: true, preserveScroll: true });
     }
@@ -299,7 +301,7 @@ function DesignEditor({ design, classes, designs, templates, writers, optionLabe
             </TabsContent>
 
             <TabsContent value="signers" keepMounted className="space-y-6">
-            <Panel title="Who comments and signs" description="Use the titles your school uses. Each one gets a comment box (if ticked) and a signature line. Upload a signature image to print it on every card.">
+            <Panel title="Who comments and signs" description="Comments and signature lines are separate choices. Teachers can write comments without showing a signature line. Signature images are optional.">
                 <div className="space-y-3">
                     <datalist id="signer-titles">{SIGNER_TITLES.map(t => <option key={t} value={t} />)}</datalist>
                     {data.signers.map((s, i) => (
@@ -326,6 +328,9 @@ function DesignEditor({ design, classes, designs, templates, writers, optionLabe
                                 <label className="flex items-center gap-2">
                                     <Checkbox checked={s.has_comment} disabled={disabled} onCheckedChange={v => setSigner(i, { has_comment: !!v })} /> Writes a comment
                                 </label>
+                                <label className="flex items-center gap-2">
+                                    <Checkbox checked={s.show_signature} disabled={disabled} onCheckedChange={v => setSigner(i, { show_signature: !!v })} /> Show signature line
+                                </label>
                                 <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
                                     <span className="text-slate-500">Signature:</span>
                                     {s.has_signature && !s.remove_signature && !s.signature && <Pill tone="good">Uploaded</Pill>}
@@ -344,7 +349,7 @@ function DesignEditor({ design, classes, designs, templates, writers, optionLabe
                         </div>
                     ))}
                     {!disabled && data.signers.length < 6 && (
-                        <Button type="button" variant="outline" size="sm" onClick={() => setData('signers', [...data.signers, { id: null, label: '', name: '', has_comment: true, writer_permission: 'results.publish', signature: null, remove_signature: false, has_signature: false }])}>
+                        <Button type="button" variant="outline" size="sm" onClick={() => setData('signers', [...data.signers, { id: null, label: '', name: '', has_comment: true, show_signature: true, writer_permission: 'results.publish', signature: null, remove_signature: false, has_signature: false }])}>
                             <Plus className="size-4" /> Add someone
                         </Button>
                     )}
