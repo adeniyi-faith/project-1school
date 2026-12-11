@@ -141,6 +141,13 @@ class ReportCardDesignController extends Controller
             }
             $design->save();
 
+            // The name used in comments is a school-wide preference, not a visual design choice.
+            // Batch comments can span classes assigned to different designs.
+            if (array_key_exists('comment_name_field', $data)) {
+                ReportCardDesign::where('school_id', $design->school_id)
+                    ->update(['comment_name_field' => $data['comment_name_field']]);
+            }
+
             if ($request->boolean('is_default') && ! $design->is_default) {
                 ReportCardDesign::where('school_id', $design->school_id)->update(['is_default' => false]);
                 $design->forceFill(['is_default' => true])->save();

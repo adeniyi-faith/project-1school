@@ -74,6 +74,32 @@ class CommentBankTest extends SecurityTestCase
             ->assertSessionHasNoErrors();
     }
 
+    private function saveCommentNameField(ReportCardDesign $design, string $field): void
+    {
+        $this->post("/school/academics/report-card-designs/{$design->id}", [
+            'name' => $design->name,
+            'comment_name_field' => $field,
+            'is_default' => $design->is_default,
+            'template' => $design->template,
+            'primary_color' => $design->primary_color,
+            'accent_color' => $design->accent_color,
+            'font_size' => $design->font_size,
+            'paper' => $design->paper,
+            'term_title' => $design->term_title,
+            'session_title' => $design->session_title,
+            'footer_note' => $design->footer_note,
+            'options' => $design->settings(),
+            'signers' => $design->signers()->get()->map(fn ($signer) => [
+                'id' => $signer->id,
+                'label' => $signer->label,
+                'name' => $signer->name,
+                'has_comment' => $signer->has_comment,
+                'show_signature' => $signer->show_signature,
+                'writer_permission' => $signer->writer_permission,
+            ])->all(),
+        ])->assertSessionHasNoErrors();
+    }
+
     public function test_comment_name_uses_design_selection_and_falls_back_to_first_name(): void
     {
         $sheet = $this->classWithResults('JSS 1', [['Ada', 'female', 18, 17, 50]]);
@@ -148,6 +174,35 @@ class CommentBankTest extends SecurityTestCase
         $this->assertSame('Well done, Ada. Enjoy the holiday.', $this->remark($jss1, 'Ada', $principal));
         $this->assertSame('Well done, Chidi. Enjoy the holiday.', $this->remark($jss2, 'Chidi', $principal));
         $this->assertNull($this->remark($jss3, 'Dayo', $principal), 'locked results are not changed');
+    }
+
+    public function test_batch_comments_use_the_school_wide_second_name_across_different_designs(): void
+    {
+        $jss1 = $this->classWithResults('JSS 1', [['Adeniyi', 'male', 18, 17, 50]]);
+        $jss2 = $this->classWithResults('JSS 2', [['Bello', 'male', 17, 17, 48]]);
+        $default = ReportCardDesign::forClass($this->school->id, null);
+
+        $this->post('/school/academics/report-card-designs', ['name' => 'Secondary', 'copy_from' => $default->id])->assertSessionHasNoErrors();
+        $secondary = ReportCardDesign::where('name', 'Secondary')->sole();
+        $this->post("/school/academics/report-card-designs/{$secondary->id}/classes", ['class_ids' => [$jss2->class_id]])->assertSessionHasNoErrors();
+
+        Student::where('class_id', $jss1->class_id)->where('first_name', 'Adeniyi')->update(['middle_name' => 'Faith']);
+        Student::where('class_id', $jss2->class_id)->where('first_name', 'Bello')->update(['middle_name' => 'Ayomide']);
+        $this->saveCommentNameField($default, 'middle_name');
+
+        $this->assertSame('middle_name', $secondary->fresh()->comment_name_field, 'saving the school preference updates designs already assigned to classes');
+
+        $this->post('/school/results/comment-bank/apply', [
+            'term_id' => $jss1->term_id,
+            'sheet_ids' => [$jss1->id, $jss2->id],
+            'signer_label' => 'Principal',
+            'mode' => 'same',
+            'text' => '{name} did well.',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('Faith did well.', $this->remark($jss1, 'Adeniyi', $this->signer($jss1, 'Principal')));
+        $secondaryPrincipal = $secondary->signers()->where('label', 'Principal')->sole();
+        $this->assertSame('Ayomide did well.', $this->remark($jss2, 'Bello', $secondaryPrincipal));
     }
 
     public function test_many_classes_with_their_own_designs_are_matched_by_the_signer_title(): void

@@ -205,13 +205,13 @@ function DesignEditor({ design, classes, designs, templates, writers, optionLabe
                             {err('name') && <p className="text-xs text-red-500">{err('name')}</p>}
                         </div>
                         <div className="space-y-1.5">
-                            <Label>Comment name</Label>
+                            <Label>Comment name used across the school</Label>
                             <Select value={data.comment_name_field} disabled={disabled} onValueChange={v => setData('comment_name_field', (v ?? 'first_name') as DesignForm['comment_name_field'])}>
                                 <SelectTrigger><SelectValue /></SelectTrigger><SelectContent>
                                     <SelectItem value="first_name">First name</SelectItem><SelectItem value="middle_name">Middle name</SelectItem><SelectItem value="full_name">Full name</SelectItem>
                                 </SelectContent>
                             </Select>
-                            <p className="text-xs text-slate-500">Used for {`{name}`} in comment-bank and AI comments; falls back to first name if blank.</p>
+                            <p className="text-xs text-slate-500">Used for {`{name}`} in comment-bank and AI comments for every class, even when classes use different report-card designs. Falls back to first name if blank.</p>
                         </div>
                         <label className="flex items-center gap-2 self-end pb-2 text-sm">
                             <Checkbox checked={data.is_default} disabled={disabled || design.is_default} onCheckedChange={v => setData('is_default', !!v)} />
