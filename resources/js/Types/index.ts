@@ -551,6 +551,7 @@ export interface ReportCardStudent {
     position: number | null;
     class_size: number;
     first_name: string;
+    comment_name: string;
     gender: string | null;
     /** signer id → comment */
     remarks: Record<string, string>;

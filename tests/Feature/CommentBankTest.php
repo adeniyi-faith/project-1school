@@ -115,6 +115,9 @@ class CommentBankTest extends SecurityTestCase
         $this->post("/school/results/{$sheet->id}/comments/fill", ['signer_id' => $teacher->id, 'overwrite' => true]);
         $this->assertSame('Adaeze is here (Ada Adaeze Test).', $this->remark($sheet, 'Ada', $teacher));
         $this->assertSame('Ada Adaeze Test', $student->fresh()->full_name);
+        $this->get("/school/results/{$sheet->id}/report-cards", ['X-Inertia' => 'true'])
+            ->assertOk()
+            ->assertJsonPath('props.students.0.comment_name', 'Adaeze');
     }
 
     public function test_filling_a_class_picks_the_comment_for_each_average_and_fills_the_blanks(): void

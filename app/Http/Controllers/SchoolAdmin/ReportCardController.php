@@ -63,6 +63,7 @@ class ReportCardController extends Controller
                     'name' => $s->student->full_name,
                     'admission_no' => $s->student->admission_no,
                     'first_name' => $s->student->first_name,
+                    'comment_name' => $design->commentName($s->student),
                     'gender' => $s->student->gender,
                     'average' => $s->average,
                     'position' => $s->position,
