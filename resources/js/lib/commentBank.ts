@@ -8,13 +8,13 @@ export function fittingComments(bank: CommentBankEntry[], writer: string, averag
 }
 
 /** Fill the blanks ({name}, {he_she} ...) the same way the server does */
-export function renderComment(text: string, s: { first_name: string; name: string; gender: string | null; average: number | null; position: number | null; class_size: number | null }): string {
+export function renderComment(text: string, s: { first_name: string; comment_name?: string | null; name: string; gender: string | null; average: number | null; position: number | null; class_size: number | null }): string {
     const female = s.gender === 'female';
     const male = s.gender === 'male';
     const avg = s.average === null ? '' : `${Number(Number(s.average).toFixed(2))}%`;
     const pos = s.position ? `${ordinal(s.position)}${s.class_size ? ` of ${s.class_size}` : ''}` : '';
     const blanks: Record<string, string> = {
-        '{name}': s.first_name,
+        '{name}': s.comment_name?.trim() || s.first_name,
         '{full_name}': s.name,
         '{average}': avg,
         '{position}': pos,

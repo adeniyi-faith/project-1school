@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { renderComment } from '@/lib/commentBank';
 
-const girl = { first_name: 'Ada', name: 'Ada Obi', gender: 'female', average: 72.456, position: 2, class_size: 30 };
+const girl = { first_name: 'Ada', comment_name: 'Ada', name: 'Ada Obi', gender: 'female', average: 72.456, position: 2, class_size: 30 };
 
 describe('renderComment', () => {
     it('fills the blanks like the server does', () => {
         expect(renderComment('{name} scored {average}, {position}.', girl)).toBe('Ada scored 72.46%, 2nd of 30.');
+    });
+
+    it('uses the selected comment name instead of the first name', () => {
+        expect(renderComment('{name} ({full_name})', { ...girl, comment_name: 'Faith' })).toBe('Faith (Ada Obi)');
     });
 
     it('uses the right pronouns', () => {
